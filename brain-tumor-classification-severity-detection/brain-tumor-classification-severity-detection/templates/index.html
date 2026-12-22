@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Brain Tumor Classification and Severity Detection</title>
+<meta name="description" content="AI-assisted MRI brain scan classification and severity detection console." />
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+
+<div class="bg-grid" aria-hidden="true"></div>
+<div class="bg-vignette" aria-hidden="true"></div>
+
+{% if demo_mode %}
+<div class="demo-banner">
+  <span class="demo-dot"></span>
+  DEMO MODE — no trained model found in <code>/models</code>. Predictions shown are simulated for interface testing.
+</div>
+{% endif %}
+
+<header class="topbar">
+  <div class="brand">
+    <svg class="brand-mark" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="20" cy="20" r="18" stroke="currentColor" stroke-width="1.4" opacity="0.35"/>
+      <circle cx="20" cy="20" r="12" stroke="currentColor" stroke-width="1.4" opacity="0.6"/>
+      <circle cx="20" cy="20" r="3.2" fill="currentColor"/>
+      <path d="M20 2 L20 8 M20 32 L20 38 M2 20 L8 20 M32 20 L38 20" stroke="currentColor" stroke-width="1.4" opacity="0.5"/>
+    </svg>
+    <div class="brand-text">
+      <span class="brand-name">BRAIN TUMOR CLASSIFICATION<br>AND SEVERITY DETECTION</span>
+      <span class="brand-sub">MRI Diagnostic Console</span>
+    </div>
+  </div>
+  <div class="status-pill" id="statusPill">
+    <span class="status-dot"></span>
+    <span id="statusText">SYSTEM READY</span>
+  </div>
+</header>
+
+<main class="console">
+
+  <!-- INPUT PANEL -->
+  <section class="panel panel--scan">
+    <div class="panel-label"><span class="panel-index">01</span> INPUT SCAN</div>
+
+    <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="Upload MRI scan">
+      <span class="corner corner-tl"></span>
+      <span class="corner corner-tr"></span>
+      <span class="corner corner-bl"></span>
+      <span class="corner corner-br"></span>
+
+      <input type="file" id="fileInput" accept="image/png, image/jpeg, image/bmp" hidden />
+
+      <div class="dropzone-empty" id="dropzoneEmpty">
+        <svg width="46" height="46" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M12 16V4M12 4L7 9M12 4L17 9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M4 16V18C4 19.1046 4.89543 20 6 20H18C19.1046 20 20 19.1046 20 18V16" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <p>Drop an MRI scan here</p>
+        <span>or click to browse — JPG · PNG · BMP</span>
+      </div>
+
+      <div class="preview-wrap" id="previewWrap" hidden>
+        <img id="previewImg" alt="Uploaded MRI scan preview" />
+        <div class="scan-sweep" id="scanSweep" hidden></div>
+        <div class="scan-ticks" aria-hidden="true"></div>
+      </div>
+    </div>
+
+    <div class="scan-actions">
+      <button class="btn-primary" id="analyzeBtn" disabled>
+        <span id="analyzeLabel">Run Analysis</span>
+        <span class="spinner" id="analyzeSpinner" hidden></span>
+      </button>
+      <button class="btn-ghost" id="resetBtn" hidden>New Scan</button>
+    </div>
+
+    <div class="meta-row" id="metaRow" hidden>
+      <span id="metaDims">—</span>
+      <span class="meta-sep">·</span>
+      <span id="metaTime">—</span>
+    </div>
+  </section>
+
+  <!-- READOUT PANEL -->
+  <section class="panel panel--readout">
+    <div class="panel-label"><span class="panel-index">02</span> DIAGNOSTIC READOUT</div>
+
+    <div class="readout-empty" id="readoutEmpty">
+      <svg width="34" height="34" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M3 12H7L9.5 5L14.5 19L17 12H21" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <p>Awaiting scan input</p>
+      <span>Upload an MRI image and run analysis to generate a readout.</span>
+    </div>
+
+    <div class="readout-content" id="readoutContent" hidden>
+
+      <div class="result-headline">
+        <span class="result-tag" id="resultTag">CLASSIFICATION</span>
+        <h2 id="resultName">—</h2>
+        <p id="resultDesc">—</p>
+      </div>
+
+      <div class="meters" id="meters"></div>
+
+      <div class="severity-block">
+        <div class="severity-gauge-wrap">
+          <svg viewBox="0 0 140 90" class="severity-gauge">
+            <path class="gauge-track" d="M10 80 A60 60 0 0 1 130 80" />
+            <path class="gauge-fill" id="gaugeFill" d="M10 80 A60 60 0 0 1 130 80" />
+          </svg>
+          <div class="gauge-value" id="gaugeValue">—</div>
+        </div>
+        <div class="severity-text">
+          <span class="severity-label" id="severityLevel">—</span>
+          <span class="severity-caption">Heuristic visual-area estimate from the scan — not a clinical measurement.</span>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+</main>
+
+<footer class="disclaimer">
+  Brain Tumor Classification and Severity Detection is a research / educational demo. It is <strong>not a diagnostic medical device</strong> and must never be used
+  to make or defer real clinical decisions. Always consult a qualified radiologist or physician.
+</footer>
+
+<div class="toast" id="toast"></div>
+
+<script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body>
+</html>
